@@ -375,6 +375,27 @@ title - surl
 			<key>variable</key>
 			<string>patterns</string>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+				<key>verticalsize</key>
+				<integer>6</integer>
+			</dict>
+			<key>description</key>
+			<string>Optional JSON array of site-specific regex extractors &amp; patterns (pinned to top when URL matches).</string>
+			<key>label</key>
+			<string>Site Rules (JSON)</string>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>site_rules</string>
+		</dict>
 	</array>
 	<key>version</key>
 	<string>0.0.0-dev</string>

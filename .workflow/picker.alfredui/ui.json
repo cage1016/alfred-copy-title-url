@@ -5,7 +5,10 @@
     "confirm_selection": {
       "type": "script",
       "src": "scripts/copy_selection",
-      "args": ["{value:patterns_list.selected.pattern}"],
+      "args": [
+        "{value:patterns_list.selected.pattern}",
+        "{value:patterns_list.selected.extra}"
+      ],
       "async": true
     },
     "save_webloc_action": {
@@ -21,6 +24,11 @@
       "scriptenv": true
     },
     "patterns": {
+      "src": "variable",
+      "default": "",
+      "scriptenv": true
+    },
+    "site_rules": {
       "src": "variable",
       "default": "",
       "scriptenv": true
@@ -259,7 +267,7 @@
                   "action": {
                     "type": "script",
                     "src": "scripts/copy_selection",
-                    "args": ["{data:pattern}"],
+                    "args": ["{data:pattern}", "{data:extra}"],
                     "async": true
                   }
                 }

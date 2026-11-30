@@ -25,10 +25,18 @@ class TestPatterns(unittest.TestCase):
 
     def test_parse_patterns_default_when_empty(self):
         parsed = patterns.parse_patterns("   \n")
-        self.assertIn("[title](url)", parsed)
-        self.assertIn("[title](surl)", parsed)
+        self.assertIn("[{title}]({url})", parsed)
+        self.assertIn("[{title}]({surl})", parsed)
 
     def test_format_pattern_single_pass_no_double_replace(self):
+        out = patterns.format_pattern(
+            "[{title}]({url})",
+            title='Alfred 6 "UI" & url Guide',
+            url="https://example.com/a",
+        )
+        self.assertEqual(out, '[Alfred 6 "UI" & url Guide](https://example.com/a)')
+
+    def test_format_pattern_legacy_bare_keywords_supported(self):
         out = patterns.format_pattern(
             "[title](url)",
             title='Alfred 6 "UI" & url Guide',
@@ -38,7 +46,7 @@ class TestPatterns(unittest.TestCase):
 
     def test_format_pattern_with_surl(self):
         out = patterns.format_pattern(
-            "title - surl",
+            "{title} - {surl}",
             title="Docs",
             url="https://example.com/long",
             surl="https://is.gd/abc",
@@ -46,7 +54,7 @@ class TestPatterns(unittest.TestCase):
         self.assertEqual(out, "Docs - https://is.gd/abc")
 
     def test_build_rows_states(self):
-        plist = ["[title](url)", "[title](surl)"]
+        plist = ["[{title}]({url})", "[{title}]({surl})"]
         pending = patterns.build_rows(plist, "Hello", "https://ex.com", "is.gd", surl=None)
         self.assertEqual(pending[0]["preview"], "[Hello](https://ex.com)")
         self.assertIn("shortening via is.gd", pending[1]["preview"])
@@ -58,6 +66,56 @@ class TestPatterns(unittest.TestCase):
         failed = patterns.build_rows(plist, "Hello", "https://ex.com", "is.gd", shorten_error="timeout")
         self.assertIn("timeout", failed[1]["preview"])
         self.assertEqual(failed[1]["badge"], "is.gd failed")
+
+    def test_site_rules_match_and_pin_to_top(self):
+        rules = json.dumps(
+            [
+                {
+                    "label": "GitHub",
+                    "url_regex": r"https://github\.com/(?P<repo>[^/]+/[^/]+)/(?:issues|pull)/(?P<num>\d+)",
+                    "title_regex": r"^(?P<subject>.+?)\s*·",
+                    "patterns": ["{repo}#{num} {subject}", "[{repo}#{num}]({url}) {subject}"],
+                }
+            ]
+        )
+        title = "Support Alfred 6 UI · Issue #42 · cage1016/alfred-copy-title-url"
+        url = "https://github.com/cage1016/alfred-copy-title-url/issues/42"
+        rows = patterns.build_rows(["{title}", "{url}"], title, url, "is.gd", site_rules_raw=rules)
+        self.assertEqual(rows[0]["uid"], "site-0")
+        self.assertEqual(rows[0]["row_pattern.text"], "[GitHub] {repo}#{num} {subject}")
+        self.assertEqual(rows[0]["preview"], "cage1016/alfred-copy-title-url#42 Support Alfred 6 UI")
+        self.assertEqual(
+            rows[1]["preview"],
+            f"[cage1016/alfred-copy-title-url#42]({url}) Support Alfred 6 UI",
+        )
+        self.assertEqual(rows[2]["uid"], "pattern-0")
+
+    def test_site_rules_non_matching_url_ignored(self):
+        rules = json.dumps(
+            [
+                {
+                    "label": "GitHub",
+                    "url_regex": r"https://github\.com/(?P<repo>[^/]+/[^/]+)/(?:issues|pull)/(?P<num>\d+)",
+                    "patterns": ["{repo}#{num}"],
+                }
+            ]
+        )
+        rows = patterns.build_rows(["{title}"], "Example", "https://example.com/docs", "is.gd", site_rules_raw=rules)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["uid"], "pattern-0")
+
+    def test_copy_selection_with_site_rule_extra(self):
+        env = dict(os.environ, title="Full Title", url="https://example.com", surl="")
+        extra = json.dumps({"repo": "cage1016/alfred-copy-title-url", "num": "42", "subject": "Support Alfred 6 UI"})
+        proc = subprocess.run(
+            [os.path.join(SCRIPTS_DIR, "copy_selection"), "{repo}#{num} {subject}", extra],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        action = json.loads(proc.stdout)
+        self.assertEqual(action["copy"]["src"], "cage1016/alfred-copy-title-url#42 Support Alfred 6 UI")
 
 
 class TestWebloc(unittest.TestCase):

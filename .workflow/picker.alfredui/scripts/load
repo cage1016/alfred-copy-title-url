@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from browser import detect_frontmost_browser, get_active_tab
-from patterns import any_pattern_needs_surl, build_rows, parse_patterns
+from patterns import any_pattern_needs_surl, build_rows, match_site_rules, parse_patterns
 
 
 def resolve_icon(browser: dict[str, str]) -> dict[str, str]:
@@ -39,6 +39,7 @@ def emit_error(message: str, detail: str = "") -> None:
 
 def main() -> None:
     patterns_raw = os.environ.get("patterns", "")
+    site_rules_raw = os.environ.get("site_rules", "")
     service = os.environ.get("service", "").strip() or "is.gd"
     initial_query = os.environ.get("initial_query", "").strip()
     if initial_query == "<null>":
@@ -60,7 +61,8 @@ def main() -> None:
         return
 
     patterns = parse_patterns(patterns_raw)
-    rows = build_rows(patterns, title, url, service, surl=None)
+    site_matches = match_site_rules(site_rules_raw, title, url)
+    rows = build_rows(patterns, title, url, service, surl=None, site_rules_raw=site_rules_raw)
     first_uid = rows[0]["uid"] if rows else ""
 
     ids_update = {
@@ -91,7 +93,7 @@ def main() -> None:
         ids_update["query"] = {"text": initial_query}
         action["functions"] = {"ids": {"patterns_list": "filterdata"}}
 
-    if url and any_pattern_needs_surl(patterns):
+    if url and any_pattern_needs_surl(patterns, site_matches):
         action["pulse"] = {
             "src": "scripts/shorten",
             "interval": 10,

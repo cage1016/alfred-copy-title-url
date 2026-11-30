@@ -46,18 +46,34 @@ Open **Configure Workflow…** in Alfred Preferences to customize:
 - **Keyword** (default: `ctu`): Keyword to open the Copy Title URL picker.
 - **Save URL Keyword** (default: `stu`): Keyword to directly save the active URL as `.webloc`.
 - **URL Shortener** (default: `is.gd`): Service used for the `surl` keyword (`is.gd` or `v.gd`).
-- **Patterns**: One pattern per line using `title`, `url`, and `surl` (lines starting with `#` are ignored).
+- **Patterns**: One pattern per line using `{title}`, `{url}`, and `{surl}` (lines starting with `#` are ignored; legacy bare `title` / `url` / `surl` syntax is also supported).
+- **Site Rules (JSON)**: Optional JSON array of site-specific regex extractors & patterns. Matched rules are automatically pinned to the top of the picker.
 
 Default patterns:
 ```text
-title
-[title](url)
-title - url
-url
-surl
-title - surl
-[title](surl)
-=HYPERLINK("url", "title")
+{title}
+[{title}]({url})
+{title} - {url}
+{url}
+{surl}
+{title} - {surl}
+[{title}]({surl})
+=HYPERLINK("{url}", "{title}")
+```
+
+Example **Site Rules (JSON)** (e.g. extract `repo`, issue/PR `num`, and `subject` from a GitHub Issue or Pull Request):
+```json
+[
+  {
+    "label": "GitHub",
+    "url_regex": "https://github\\.com/(?P<repo>[^/]+/[^/]+)/(?:issues|pull)/(?P<num>\\d+)",
+    "title_regex": "^(?P<subject>.+?)\\s*·",
+    "patterns": [
+      "{repo}#{num} {subject}",
+      "[{repo}#{num}]({url}) {subject}"
+    ]
+  }
+]
 ```
 
 ## Supported Browsers

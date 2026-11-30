@@ -17,6 +17,16 @@ def main() -> None:
     if not pattern or pattern == "<null>":
         return
 
+    extra = None
+    extra_raw = sys.argv[2].strip() if len(sys.argv) > 2 else ""
+    if extra_raw and extra_raw != "<null>":
+        try:
+            parsed_extra = json.loads(extra_raw)
+            if isinstance(parsed_extra, dict):
+                extra = {str(k): str(v) for k, v in parsed_extra.items()}
+        except json.JSONDecodeError:
+            pass
+
     title = os.environ.get("title", "")
     url = os.environ.get("url", "").strip()
     surl = os.environ.get("surl", "").strip()
@@ -41,7 +51,7 @@ def main() -> None:
             )
             return
 
-    rendered = format_pattern(pattern, title, url, surl)
+    rendered = format_pattern(pattern, title, url, surl, extra=extra)
     json.dump(
         {
             "copy": {"type": "text", "src": rendered},

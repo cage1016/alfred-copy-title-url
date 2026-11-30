@@ -16,6 +16,7 @@ def main() -> None:
     title = os.environ.get("title", "")
     url = os.environ.get("url", "").strip()
     patterns_raw = os.environ.get("patterns", "")
+    site_rules_raw = os.environ.get("site_rules", "")
     service = os.environ.get("service", "").strip() or "is.gd"
     sel_uid = os.environ.get("sel_uid", "").strip()
 
@@ -31,7 +32,15 @@ def main() -> None:
         shorten_error = str(exc)
 
     patterns = parse_patterns(patterns_raw)
-    rows = build_rows(patterns, title, url, service, surl=surl or None, shorten_error=shorten_error)
+    rows = build_rows(
+        patterns,
+        title,
+        url,
+        service,
+        surl=surl or None,
+        shorten_error=shorten_error,
+        site_rules_raw=site_rules_raw,
+    )
 
     selected_row = next((r for r in rows if r["uid"] == sel_uid), rows[0] if rows else None)
 
